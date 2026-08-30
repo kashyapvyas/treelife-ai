@@ -371,4 +371,4 @@ treelife-ai-final/
     └── TASK2_DESIGN.md
 ```
 
-For the exact interview walkthrough, use `docs/DEMO_SCRIPT.md`.
+
