@@ -1,352 +1,157 @@
-# Treelife AI Technical Assessment - Working Demo
+Treelife AI Technical Assessment
 
-This repository contains a compact working implementation for both mandatory tasks.
+This repository contains my working implementation for both mandatory Treelife AI technical assessment tasks.
 
-- **Task 1 - Semantic Business Data Translation Layer:** a thin Streamlit UI sends connected/uploaded business data to n8n. An LLM agent in n8n dynamically interprets the client's messy data and the user's everyday business question. There are no hardcoded mappings such as `owner = Assigned_To` or `open = folder != Dead Leads` in the application logic.
-- **Task 2 - Persistent Enterprise AI Workspace:** documents are uploaded once, hashed, extracted, chunked, stored and searched outside the LLM. n8n exposes retrieval/memory/edit tools through MCP so the user can continue chatting in Claude or ChatGPT without re-uploading the full workspace. Only targeted evidence is returned for each question. XLSX/DOCX edits create validated versioned copies; the LLM never regenerates the binary file.
 
-## Architecture at a glance
+Streamlit Community Cloud - thin public UI for Task 1 and Task 2 workspace setup
 
-```mermaid
-flowchart LR
-    UI[Streamlit UI] --> N8N[n8n]
+n8n Cloud - orchestration, LLM agent workflows, webhooks and MCP server
 
-    subgraph T1[Task 1]
-      SRC[Demo / CSV-XLSX / REST CRM] --> N8N
-      N8N --> AGENT[LLM Semantic Agent]
-      AGENT --> UI
-    end
+Render - persistent-workspace service for file ingestion, extraction, search and safe Office-file editing
 
-    subgraph T2[Task 2]
-      UI -->|upload once| N8N
-      N8N --> WS[Workspace Service\nFiles + SQLite FTS + Durable Notes]
-      C[Claude / ChatGPT] <-->|MCP tools| N8N
-      N8N <-->|targeted retrieval / safe edit| WS
-    end
-```
+OpenAI API - Task 1 semantic business-data reasoning
 
-The repository intentionally keeps the UI thin. **n8n is the application/orchestration layer.**
+Claude Chat - native conversational interface for Task 2 through the n8n MCP connector
 
----
+GitHub - source code and deployment source
 
-# Fastest setup - local Docker demo
+Repository: https://github.com/kashyapvyas/treelife-ai
+Render workspace service: https://treelife-ai.onrender.com
+n8n Cloud instance: https://kashyapn8n.app.n8n.cloud
+Streamlit demo: https://kashyapvyas-treelife-ai-streamlitapp-mfhl4i.streamlit.app/
 
-## Prerequisites
 
-1. Docker Desktop (or Docker Engine + Compose)
-2. An OpenAI API key for Task 1, or replace the OpenAI Chat Model node with your preferred n8n chat-model node.
-3. For Task 2 native-chat testing, a Claude account that supports custom remote MCP connectors is the easiest path. The n8n MCP URL must be publicly reachable for Claude web. ChatGPT custom MCP availability is plan/workspace dependent.
 
-## 1. Start the services
+Task 1 - Semantic Business Data Translation Layer
 
-From this repository folder:
+I built a thin Streamlit interface backed by n8n. Business data can come from:
 
-```bash
-cp .env.example .env
-docker compose up --build -d
-```
+the included messy CRM demo dataset
 
-Open:
+CSV
 
-- n8n: `http://localhost:5678`
-- Streamlit: `http://localhost:8501`
+XLSX
 
-On first n8n launch, create the local n8n owner account.
+a generic REST CRM/API source
 
-## 2. Import the workflows into n8n
+The raw records and the user's natural-language business question are sent to an LLM agent in n8n.
 
-In n8n, use **Workflows -> Import from File**.
+The important design choice is that I did not hardcode business mappings such as:
 
-Import in this order:
+owner = Assigned_To
+open = folder != Dead Leads
+Garima S = Garima
 
-1. `n8n/01_task1_backend.json`
-2. `n8n/02_task2_ui_backend.json`
-3. `n8n/03a_task2_tool_list_files.json`
-4. `n8n/03b_task2_tool_search_workspace.json`
-5. `n8n/03c_task2_tool_remember_finding.json`
-6. `n8n/03d_task2_tool_search_memory.json`
-7. `n8n/03e_task2_tool_safe_edit.json`
-8. `n8n/03_task2_mcp_server.json`
+Instead, the agent is instructed to inspect the actual data and infer the client's business semantics dynamically.
 
-The Task 2 workflows call `http://workspace-service:8000`, which is the internal Docker service name. No extra configuration is needed when using this Compose file.
+The demo data intentionally includes:
 
-## 3. Configure Task 1 model
+empty official owner_id values
 
-Open workflow:
+ownership stored in Assigned_To
 
-`Treelife Task 1 - Deployed CRM Intelligence Backend`
+variants such as Garima, Garima S, and Garima Sharma
 
-Open the **OpenAI Chat Model** node and create/select an OpenAI credential.
+records with status=active that are actually stored in the Dead Leads folder
 
-If you prefer Claude/Gemini, remove that model node, attach the appropriate n8n Chat Model node to **CRM Semantic Agent**, and keep the agent prompt unchanged.
+messy real-world terminology
 
-Then **Publish/Activate** the Task 1 workflow.
+Example question:
 
-Also publish/activate:
+How many open deals does Garima own?
 
-`Treelife Task 2 - Workspace UI Backend`
+Expected answer:
 
-## 4. Wire the five Task 2 tool workflows into the MCP server
+7 open deals
 
-Imported workflow IDs are generated by your n8n instance, so this is the only manual wiring step.
+The system infers that the Garima variants refer to the same owner and that deals in Dead Leads should not be considered open.
 
-Open:
+Task 2 - Persistent Enterprise AI Workspace
 
-`Treelife Task 2 - Claude ChatGPT Workspace MCP`
-
-For each **Call n8n Workflow Tool** node, choose the matching workflow:
-
-| MCP tool node | Select this workflow |
-|---|---|
-| List Workspace Files | Treelife Tool - List Workspace Files |
-| Search Workspace | Treelife Tool - Search Workspace |
-| Remember Finding | Treelife Tool - Remember Finding |
-| Search Workspace Memory | Treelife Tool - Search Workspace Memory |
-| Safe Edit Document | Treelife Tool - Safe Edit Document |
-
-Publish/activate all five tool workflows and then publish the MCP server workflow.
-
-Open the **MCP Server Trigger** node and copy its **Production MCP URL**.
-
-For a local-only test the URL will not be usable by Claude web because `localhost` is not reachable from Anthropic's servers. See **Public deployment / temporary tunnel** below.
-
----
-
-# Task 1 - how to demo
-
-Open `http://localhost:8501` -> **Task 1 - Business Data**.
-
-### Option A - guaranteed demo
-
-Choose **Use Demo CRM** -> **Connect Demo CRM**.
-
-The deliberately messy source contains:
-
-- `owner_id` blank on all deals
-- ownership-like values in `Assigned_To`
-- `Garima`, `Garima S`, `Garima Sharma`
-- `status=active` even for records in `Dead Leads`
-
-Ask:
-
-1. `How many open deals does Garima own?`
-2. `What is Garima's total open pipeline value?`
-3. `How many dead opportunities does Garima have?`
-4. `How many open deals does Garimaa own?`
-
-The LLM prompt tells the agent to infer the client's semantics from the actual rows and to investigate plausible alternatives before returning zero.
-
-### Option B - upload your own data
-
-Choose **Upload CSV / XLSX** and upload a small CRM export. The demo stores up to the first 250 rows in n8n workflow-persistent demo storage and sends the raw rows to the LLM agent with the question.
-
-### Option C - generic REST CRM
-
-Choose **Connect REST CRM** and supply a REST GET endpoint that returns JSON. For a production build, use n8n Credentials/OAuth rather than passing tokens from the UI.
-
----
-
-# Task 2 - how to demo
-
-## 1. Upload documents once
-
-Open Streamlit -> **Task 2 - Persistent AI Workspace**.
-
-Upload the files under `sample_data/task2/`:
-
-- `Master_Agreement.pdf` - governing payment term is **Net 45**
-- `Pricing.xlsx` - intentionally conflicting payment term is **Net 30**
-- `Scope.docx` - references **Net 45** and the governing agreement
-- `Proposal.pdf` - **Net 45**
-
-Click **Process files through n8n**.
+I built a workspace architecture where files are uploaded once and stored outside the model conversation.
 
 The flow is:
 
-`Streamlit -> n8n webhook -> Workspace Service -> SHA256 dedupe -> extract -> chunk -> persistent index`
+Upload files once
+      |
+      v
+Streamlit
+      |
+      v
+n8n
+      |
+      v
+Render Workspace Service
+      |
+      +--> hash / deduplicate
+      +--> extract text and spreadsheet content
+      +--> chunk and index
+      +--> store workspace files
+      +--> store durable findings
+      +--> create safe edited versions
 
-If the exact same file is uploaded again, the SHA256 match reuses the existing indexed copy rather than processing it again.
+Claude Chat
+      |
+      v
+n8n MCP Server
+      |
+      +--> List Workspace Files
+      +--> Search Workspace
+      +--> Remember Finding
+      +--> Search Workspace Memory
+      +--> Safe Edit Document
+      |
+      v
+Render Workspace Service
 
-## 2. Verify the context reduction before connecting Claude
+The model's context window is not increased. Instead, only the relevant evidence for the current question is retrieved and passed back to Claude.
 
-In the Task 2 UI, run:
+This allows me to start a completely new Claude conversation, provide the same workspace_id, and continue using the same files without uploading them again.
 
-`Compare payment terms across the agreement, pricing and scope documents`
+2. Final deployed architecture
 
-The UI displays:
+                          USER
+                           |
+                 +---------+---------+
+                 |                   |
+              TASK 1               TASK 2
+                 |                   |
+            Streamlit            Streamlit
+                 |              upload/setup
+                 v                   |
+                n8n                  v
+                 |                  n8n
+          CRM Semantic Agent         |
+                 |                   v
+             OpenAI API       Render Workspace
+                 |                   |
+                 v                   v
+         Business answer        n8n MCP tools
+                                     |
+                                     v
+                                 Claude Chat
 
-- estimated tokens if the full workspace were sent
-- estimated tokens in the retrieved evidence only
-- estimated percentage of context avoided
-- the exact passages/sheet ranges that n8n would return
+The UI is intentionally thin. n8n is the main orchestration layer.
 
-The estimate is intentionally simple (`characters / 4`) and is labelled as an estimate; provider tokenizers vary.
+3. Repository structure
 
-## 3. Connect Claude to the n8n MCP server
-
-Your MCP server must have a public HTTPS URL.
-
-In Claude, add the Production MCP URL from the n8n **MCP Server Trigger** as a custom connector. Then enable the connector for the conversation.
-
-Paste this starter instruction, replacing the workspace ID with the one shown in Streamlit:
-
-```text
-Use the Treelife Workspace tools with workspace_id `ws_xxxxxxxxxx`.
-For document questions, search the workspace rather than asking me to upload documents again.
-Retrieve only the evidence needed for the current question.
-If I refer to conclusions from an older chat, search workspace memory.
-Only save concise, verified durable conclusions to workspace memory.
-Before editing XLSX/DOCX, retrieve supporting evidence first, then use the safe edit tool so the original file remains untouched.
-```
-
-Then ask:
-
-1. `What payment terms apply across this workspace?`
-2. Start a **new Claude chat** and provide the same workspace ID.
-3. Ask: `Which document conflicts with the agreed payment terms?`
-4. Ask: `Create a corrected version of Pricing.xlsx based on the governing agreement.`
-
-Expected safe edit:
-
-`Pricing.xlsx` -> `Commercial!B2` -> `Net 30` -> `Net 45`
-
-The edit tool creates `Pricing_v2.xlsx`, leaves the original untouched, saves it as a separate version, and reopens the result as a validation step.
-
-Return to the Streamlit Task 2 tab -> **Refresh workspace files** -> download the generated version.
-
----
-
-# Why Task 2 reduces model context/API cost
-
-The model context window is **not increased**. Instead, workspace memory lives outside the conversation.
-
-```text
-Upload 50 files once
-        |
-        v
-persistent external workspace
-        |
-        +--> new question --> retrieve only relevant chunks --> Claude/ChatGPT
-        |
-        +--> new chat -----> same workspace ID -> retrieve only relevant chunks
-```
-
-The demo search layer uses SQLite FTS/BM25-style lexical retrieval and therefore adds **no embedding or retrieval-LLM API call**. This makes the cost-saving mechanism easy to demonstrate with no extra service. For a production system, replace or augment this with hybrid vector + keyword retrieval and reranking while keeping the same n8n MCP tool contract.
-
-The **Remember Finding** / **Search Workspace Memory** tools provide lightweight durable conclusions that can survive a new native-chat conversation without replaying the entire chat history.
-
----
-
-# Safe document editing
-
-The LLM never writes raw XLSX/DOCX bytes.
-
-It calls the n8n **Safe Edit Document** MCP tool with a structured patch.
-
-XLSX example:
-
-```json
-{
-  "file": "Pricing.xlsx",
-  "changes": [
-    {
-      "sheet": "Commercial",
-      "cell": "B2",
-      "expected": "Net 30",
-      "new": "Net 45"
-    }
-  ]
-}
-```
-
-DOCX example:
-
-```json
-{
-  "file": "Scope.docx",
-  "changes": [
-    {
-      "find": "exact old text",
-      "replace": "new text"
-    }
-  ]
-}
-```
-
-The workspace service copies the original, validates the expected target, changes only the requested content, saves a new version, and reopens it to ensure the file remains parseable.
-
-For safety, `.xlsm` and `.xlsb` are read-only in this demo rather than risking macro damage.
-
----
-
-# Public deployment
-
-## Recommended interview deployment: one Docker host
-
-Use a small VPS/Docker host and run the same Compose stack. Put HTTPS/reverse proxy in front of:
-
-- Streamlit port `8501`
-- n8n port `5678`
-
-Set `.env` to your real URLs, for example:
-
-```env
-N8N_HOST=n8n.yourdomain.com
-N8N_PROTOCOL=https
-WEBHOOK_URL=https://n8n.yourdomain.com/
-N8N_PUBLIC_URL=https://n8n.yourdomain.com
-```
-
-Then:
-
-```bash
-docker compose up --build -d
-```
-
-After n8n is public, open the MCP Server Trigger and copy the Production URL. Put that value in `.env` as `TASK2_MCP_URL` and restart only Streamlit:
-
-```bash
-docker compose up -d streamlit
-```
-
-## Temporary interview tunnel
-
-If you do not want to rent a server, expose local n8n and Streamlit through trusted HTTPS tunnels. Claude remote MCP connects from Anthropic's cloud, so the MCP URL cannot be a private `localhost` URL. Do not expose unprotected production data through a temporary tunnel.
-
----
-
-# Security notes for the assessment
-
-This is intentionally a fast interview MVP.
-
-Before using real customer data:
-
-- add authentication to the n8n MCP Server Trigger (Bearer/Header/OAuth as appropriate)
-- use n8n Credentials/OAuth for CRM secrets
-- add authorization so a user can access only their own `workspace_id`
-- scan uploaded content and set file-size/type limits
-- encrypt backing storage and use managed object storage/database as appropriate
-- protect public n8n/Streamlit with HTTPS and authentication
-- audit/approve write-capable MCP actions
-
----
-
-# Repository structure
-
-```text
-treelife-ai-final/
+treelife-ai/
 ├── README.md
-├── docker-compose.yml
+├── docker-compose.yml                 # optional local alternative
 ├── .env.example
+│
 ├── streamlit/
 │   ├── app.py
 │   ├── requirements.txt
 │   └── Dockerfile
+│
 ├── workspace_service/
 │   ├── app.py
 │   ├── engine.py
 │   ├── requirements.txt
+│   ├── .python-version               # Python 3.12 for Render
 │   └── Dockerfile
+│
 ├── n8n/
 │   ├── 01_task1_backend.json
 │   ├── 02_task2_ui_backend.json
@@ -356,19 +161,215 @@ treelife-ai-final/
 │   ├── 03c_task2_tool_remember_finding.json
 │   ├── 03d_task2_tool_search_memory.json
 │   └── 03e_task2_tool_safe_edit.json
+│
 ├── sample_data/
-│   ├── task1/demo_crm.csv
+│   ├── task1/
+│   │   └── demo_crm.csv
 │   └── task2/
 │       ├── Master_Agreement.pdf
 │       ├── Pricing.xlsx
 │       ├── Proposal.pdf
 │       └── Scope.docx
+│
 └── docs/
-    ├── ARCHITECTURE.md
-    ├── DEMO_SCRIPT.md
-    ├── SETUP_CHECKLIST.md
-    ├── SUBMISSION_GUIDE.md
-    └── TASK2_DESIGN.md
-```
+
+4. Final setup 
+
+Prerequisites
+
+I used:
+
+GitHub account
+
+n8n Cloud account
+
+Render account
+
+Streamlit Community Cloud account
+
+OpenAI API key for Task 1
+
+Normal Claude Chat account for Task 2 MCP testing
 
 
+5. Deploy the workspace service on Render
+
+5.1 Connect GitHub to Render
+
+In Render:
+
+New +
+-> Web Service
+-> GitHub
+-> select kashyapvyas/treelife-ai
+
+Render service settings:
+
+Setting
+
+Value
+
+Name
+
+treelife-ai
+
+Runtime
+
+Python
+
+Branch
+
+main
+
+Root Directory
+
+workspace_service
+
+Build Command
+
+pip install -r requirements.txt
+
+Start Command
+
+uvicorn app:app --host 0.0.0.0 --port $PORT
+
+
+
+6. Import n8n workflows
+
+In n8n Cloud, import these workflows:
+
+n8n/01_task1_backend.json
+
+n8n/02_task2_ui_backend.json
+
+n8n/03a_task2_tool_list_files.json
+
+n8n/03b_task2_tool_search_workspace.json
+
+n8n/03c_task2_tool_remember_finding.json
+
+n8n/03d_task2_tool_search_memory.json
+
+n8n/03e_task2_tool_safe_edit.json
+
+n8n/03_task2_mcp_server.json
+
+After import, publish the workflows used by the demo.
+
+7. Deploy on Render
+
+https://treelife-ai.onrender.com
+
+Important endpoints:
+
+POST /ingest
+GET  /files
+POST /search
+POST /notes/save
+POST /notes/search
+POST /edit
+GET  /download/{workspace_id}/{filename}
+
+8. Task 2 UI backend setup
+
+In Treelife Task 2 - Workspace UI Backend, configure the HTTP nodes to call Render.
+
+Examples:
+
+https://treelife-ai.onrender.com/ingest
+https://treelife-ai.onrender.com/files
+https://treelife-ai.onrender.com/search
+
+The search body must be a real JSON object, not a literal JSON.stringify(...) string.
+
+Example body fields:
+
+workspace_id = {{ $json.body.workspace_id }}
+query        = {{ $json.body.query }}
+filename     = {{ $json.body.filename || '' }}
+top_k        = {{ Number($json.body.top_k || 6) }}
+
+
+
+9. Configure Task 2 MCP tools
+
+The MCP server exposes five tools:
+
+MCP Tool
+
+Child Workflow
+
+Purpose
+
+List Workspace Files
+
+Treelife Tool - List Workspace Files
+
+List stored files
+
+Search Workspace
+
+Treelife Tool - Search Workspace
+
+Retrieve relevant document evidence
+
+Remember Finding
+
+Treelife Tool - Remember Finding
+
+Save concise durable conclusions
+
+Search Workspace Memory
+
+Treelife Tool - Search Workspace Memory
+
+Retrieve previous findings
+
+Safe Edit Document
+
+Treelife Tool - Safe Edit Document
+
+Produce safe versioned XLSX/DOCX edits
+
+After importing the MCP workflow, I manually re-selected each child workflow because n8n assigns new workflow IDs after import.
+
+
+11. Configure Claude Chat
+
+Open the main MCP workflow in n8n and copy the Production MCP URL from the MCP Server Trigger.
+
+In normal Claude Chat:
+
+Customize
+-> Connectors
+-> Add custom connector
+
+Name:
+
+Treelife Workspace
+
+URL:
+
+https://kashyapn8n.app.n8n.cloud/mcp/treelife-workspace
+
+Then enable the connector in the conversation.
+
+Starter prompt:
+
+Use the Treelife Workspace tools with workspace_id `ws_xxxxxxxxxx`.
+For document questions, search the workspace rather than asking me to upload files again.
+Retrieve only the evidence needed for the current question.
+If I refer to conclusions from an older conversation, search workspace memory.
+Before editing XLSX/DOCX, retrieve supporting evidence first and use the safe edit tool so the original remains untouched.
+
+12. Deploy Streamlit
+
+Deploy the same GitHub repository through Streamlit Community Cloud.
+
+Settings:
+
+Repository: kashyapvyas/treelife-ai
+Branch: main
+Main file: streamlit/app.py
+Python: 3.12
