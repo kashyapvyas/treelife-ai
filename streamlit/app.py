@@ -229,9 +229,17 @@ with task2:
             versions = data.get("versions", [])
             if versions:
                 st.markdown("**Generated safe versions**")
+                workspace_base = setting(
+                    "WORKSPACE_BASE_URL",
+                    "https://treelife-ai.onrender.com"
+                ).rstrip("/")
                 for v in versions:
                     name = v.get("version_filename")
-                    url = webhook("treelife-task2/download", public=True) + f"?workspace_id={quote(st.session_state.task2_workspace_id)}&file={quote(name)}"
+                    url = (
+                        f"{workspace_base}/download/"
+                        f"{quote(st.session_state.task2_workspace_id)}/"
+                        f"{quote(name)}"
+                    )
                     st.markdown(f"- [{name}]({url})")
 
     with right:
