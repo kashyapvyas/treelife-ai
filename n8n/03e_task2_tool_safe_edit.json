@@ -1,0 +1,98 @@
+{
+  "name": "Treelife Tool - Safe Edit Document",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "workspace_id",
+              "type": "string"
+            },
+            {
+              "name": "patch_json",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "14c90f9f-4a86-4153-beb9-d9e314ae942a",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "let patch; try { patch = typeof $json.patch_json === 'string' ? JSON.parse($json.patch_json) : $json.patch_json; } catch(e) { throw new Error('patch_json must be valid JSON'); } return [{json:{workspace_id:$json.workspace_id,patch}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "3a4038fd-35c2-47ee-86a2-e655ce00df23",
+      "name": "Parse Safe Edit Patch"
+    },
+    {
+      "parameters": {
+        "url": "http://workspace-service:8000/edit",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "neverError": false
+            }
+          }
+        },
+        "method": "POST",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "=JSON.stringify({workspace_id:$json.workspace_id,patch:$json.patch})"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        480,
+        0
+      ],
+      "id": "a96574b9-aaea-49a0-8b2c-d12b902d1213",
+      "name": "Workspace Service - Safe Edit"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Parse Safe Edit Patch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Safe Edit Patch": {
+      "main": [
+        [
+          {
+            "node": "Workspace Service - Safe Edit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

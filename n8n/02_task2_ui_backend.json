@@ -1,0 +1,356 @@
+{
+  "name": "Treelife Task 2 - Workspace UI Backend",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "treelife-task2/upload",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1200,
+        -420
+      ],
+      "id": "5f585cdc-8db1-4e05-a989-031dbcd73350",
+      "name": "POST Workspace Upload",
+      "webhookId": "40ac69b8-ceea-477e-9ca3-420db26e41ff"
+    },
+    {
+      "parameters": {
+        "url": "http://workspace-service:8000/ingest",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "neverError": false
+            }
+          }
+        },
+        "method": "POST",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formData",
+              "name": "workspace_id",
+              "value": "={{ $('POST Workspace Upload').item.json.body.workspace_id }}"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "file"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -940,
+        -420
+      ],
+      "id": "bc613e20-bebd-48e9-bb9a-ba75afbc0145",
+      "name": "Forward File to Workspace Service"
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -680,
+        -420
+      ],
+      "id": "75a684f1-0570-408e-9664-c33d8967918a",
+      "name": "Respond Upload"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "treelife-task2/list",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1200,
+        -180
+      ],
+      "id": "cd6fa7e4-9ad7-431b-9a5f-4afa7db2db6a",
+      "name": "POST Workspace List",
+      "webhookId": "54980474-4ec4-49fd-ade2-c88f0dc100d0"
+    },
+    {
+      "parameters": {
+        "url": "http://workspace-service:8000/files",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "neverError": false
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "workspace_id",
+              "value": "={{ $json.body.workspace_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -940,
+        -180
+      ],
+      "id": "2e5f6066-57b2-479c-a598-9c6f61c5017e",
+      "name": "List Workspace Files"
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -680,
+        -180
+      ],
+      "id": "f0559687-4bb1-46cb-b429-e26858670070",
+      "name": "Respond List"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "treelife-task2/search",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1200,
+        60
+      ],
+      "id": "99f99b72-5ee8-4887-babb-c4567ecd1cef",
+      "name": "POST Workspace Search Test",
+      "webhookId": "051bf22e-26ea-495c-bf17-f09f775fd1f3"
+    },
+    {
+      "parameters": {
+        "url": "http://workspace-service:8000/search",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "neverError": false
+            }
+          }
+        },
+        "method": "POST",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "=JSON.stringify({ workspace_id: $json.body.workspace_id, query: $json.body.query, filename: $json.body.filename || '', top_k: Number($json.body.top_k || 6) })"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -940,
+        60
+      ],
+      "id": "4b05afca-3cbc-48ed-a9b0-c823bdda689c",
+      "name": "Search Workspace"
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -680,
+        60
+      ],
+      "id": "3a32f5e2-4c55-4c73-a282-72db8c24daa2",
+      "name": "Respond Search"
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "treelife-task2/download",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1200,
+        300
+      ],
+      "id": "f96c4f0b-6357-42ad-bbfe-1bca8242aafd",
+      "name": "GET Download Version",
+      "webhookId": "d5c72fce-89b2-417c-a8ea-eb73a256bc77"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'http://workspace-service:8000/download/' + encodeURIComponent($json.query.workspace_id) + '/' + encodeURIComponent($json.query.file) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -940,
+        300
+      ],
+      "id": "aadb4aed-b217-471c-ad29-1f2436d774bc",
+      "name": "Fetch Workspace File"
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -680,
+        300
+      ],
+      "id": "3b3224a5-fcf3-40e1-88de-40e5f2fde58e",
+      "name": "Respond Download"
+    },
+    {
+      "parameters": {
+        "content": "## Task 2 UI backend\nStreamlit talks only to these webhooks. The workspace service is a deterministic helper; n8n remains the orchestrator.\n\n- upload -> hash/extract/index once\n- list -> show persistent files\n- search -> verify targeted retrieval/token reduction\n- download -> proxy a safe edited version",
+        "height": 330,
+        "width": 460,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1200,
+        520
+      ],
+      "id": "8756ae1b-6e5b-48ec-9ac0-60fe1d005235",
+      "name": "README - Task 2 UI"
+    }
+  ],
+  "connections": {
+    "POST Workspace Upload": {
+      "main": [
+        [
+          {
+            "node": "Forward File to Workspace Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Forward File to Workspace Service": {
+      "main": [
+        [
+          {
+            "node": "Respond Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Workspace List": {
+      "main": [
+        [
+          {
+            "node": "List Workspace Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Workspace Files": {
+      "main": [
+        [
+          {
+            "node": "Respond List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Workspace Search Test": {
+      "main": [
+        [
+          {
+            "node": "Search Workspace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Workspace": {
+      "main": [
+        [
+          {
+            "node": "Respond Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Download Version": {
+      "main": [
+        [
+          {
+            "node": "Fetch Workspace File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Workspace File": {
+      "main": [
+        [
+          {
+            "node": "Respond Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

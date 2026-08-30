@@ -1,0 +1,50 @@
+services:
+  workspace-service:
+    build: ./workspace_service
+    container_name: treelife-workspace-service
+    restart: unless-stopped
+    environment:
+      TREELIFE_DATA_DIR: /data
+    volumes:
+      - workspace_data:/data
+    networks: [treelife]
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: treelife-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      N8N_HOST: ${N8N_HOST:-localhost}
+      N8N_PORT: 5678
+      N8N_PROTOCOL: ${N8N_PROTOCOL:-http}
+      WEBHOOK_URL: ${WEBHOOK_URL:-http://localhost:5678/}
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-Asia/Kolkata}
+      TZ: ${GENERIC_TIMEZONE:-Asia/Kolkata}
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      - workspace-service
+    networks: [treelife]
+
+  streamlit:
+    build: ./streamlit
+    container_name: treelife-ui
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    environment:
+      N8N_BASE_URL: http://n8n:5678
+      N8N_PUBLIC_URL: ${N8N_PUBLIC_URL:-http://localhost:5678}
+      TASK2_MCP_URL: ${TASK2_MCP_URL:-}
+    depends_on:
+      - n8n
+    networks: [treelife]
+
+volumes:
+  n8n_data:
+  workspace_data:
+
+networks:
+  treelife:

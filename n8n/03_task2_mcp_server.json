@@ -1,0 +1,386 @@
+{
+  "name": "Treelife Task 2 - Claude ChatGPT Workspace MCP",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "treelife-workspace"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "87702cbf-9e03-46cb-9805-cbe7a433ffa9",
+      "name": "MCP Server Trigger",
+      "webhookId": "d227cd0c-af77-4067-abdb-4349eee6e4ca"
+    },
+    {
+      "parameters": {
+        "description": "List all files already stored in a Treelife workspace. Use before broad audits or when the user asks what files exist.",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workspace_id": "={ /*n8n-auto-generated-fromAI-override*/ $fromAI('workspace_id', `Workspace ID supplied by the user, for example ws_ab12cd34.`, 'string') }"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workspace_id",
+              "displayName": "workspace_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -20,
+        260
+      ],
+      "id": "5e31abcb-114d-41ef-9a69-3bb033ae3afd",
+      "name": "List Workspace Files"
+    },
+    {
+      "parameters": {
+        "description": "Retrieve only the most relevant passages/sheet sections for a question. Always prefer this over asking the user to upload files again. Use filename to focus on one document when helpful.",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workspace_id": "={ /*n8n-auto-generated-fromAI-override*/ $fromAI('workspace_id', `Workspace ID.`, 'string') }",
+            "query": "={ /*n8n-auto-generated-fromAI-override*/ $fromAI('query', `Natural-language retrieval query describing the evidence needed.`, 'string') }",
+            "filename": "={ /*n8n-auto-generated-fromAI-override*/ $fromAI('filename', `Optional exact filename to restrict retrieval; empty string searches all files.`, 'string') }",
+            "top_k": "={ /*n8n-auto-generated-fromAI-override*/ $fromAI('top_k', `Number of chunks to return, usually 4 to 8.`, 'number') }"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workspace_id",
+              "displayName": "workspace_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "filename",
+              "displayName": "filename",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "top_k",
+              "displayName": "top_k",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        250,
+        260
+      ],
+      "id": "4d3da0e2-7aaf-4682-ac7b-4c9e5927a9b7",
+      "name": "Search Workspace"
+    },
+    {
+      "parameters": {
+        "description": "Save a durable workspace-level conclusion that should survive new Claude/ChatGPT conversations. Save concise verified facts, not speculative reasoning.",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workspace_id": "={ /*n8n-auto-generated-fromAI-override*/ $fromAI('workspace_id', `Workspace ID.`, 'string') }",
+            "title": "={ /*n8n-auto-generated-fromAI-override*/ $fromAI('title', `Short title for the durable finding.`, 'string') }",
+            "content": "={ /*n8n-auto-generated-fromAI-override*/ $fromAI('content', `Verified finding plus useful source references.`, 'string') }"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workspace_id",
+              "displayName": "workspace_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "content",
+              "displayName": "content",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        260
+      ],
+      "id": "53b3364d-4b7f-4c3e-a501-d8c241465034",
+      "name": "Remember Finding"
+    },
+    {
+      "parameters": {
+        "description": "Search durable findings saved from prior conversations. Use when a new chat references earlier conclusions or decisions.",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workspace_id": "={ /*n8n-auto-generated-fromAI-override*/ $fromAI('workspace_id', `Workspace ID.`, 'string') }",
+            "query": "={ /*n8n-auto-generated-fromAI-override*/ $fromAI('query', `What prior finding or decision is needed.`, 'string') }",
+            "top_k": "={ /*n8n-auto-generated-fromAI-override*/ $fromAI('top_k', `Number of saved findings to return.`, 'number') }"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workspace_id",
+              "displayName": "workspace_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "top_k",
+              "displayName": "top_k",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        790,
+        260
+      ],
+      "id": "80933942-2db3-402e-abea-0ed619e80d94",
+      "name": "Search Workspace Memory"
+    },
+    {
+      "parameters": {
+        "description": "Create a versioned XLSX or DOCX copy without asking the LLM to regenerate the binary file. Before calling, use Search Workspace to identify exact evidence and target location. patch_json must be strict JSON. XLSX example: {\"file\":\"Pricing.xlsx\",\"changes\":[{\"sheet\":\"Commercial\",\"cell\":\"B2\",\"expected\":\"Net 30\",\"new\":\"Net 45\"}]}. DOCX example: {\"file\":\"Scope.docx\",\"changes\":[{\"find\":\"old exact text\",\"replace\":\"new text\"}]}.",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workspace_id": "={ /*n8n-auto-generated-fromAI-override*/ $fromAI('workspace_id', `Workspace ID.`, 'string') }",
+            "patch_json": "={ /*n8n-auto-generated-fromAI-override*/ $fromAI('patch_json', `Strict JSON string describing the safe patch.`, 'string') }"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workspace_id",
+              "displayName": "workspace_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "patch_json",
+              "displayName": "patch_json",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1060,
+        260
+      ],
+      "id": "c59efc1e-a0b5-43fe-a5bc-b3d7bc6e3b20",
+      "name": "Safe Edit Document"
+    },
+    {
+      "parameters": {
+        "content": "## SETUP AFTER IMPORT\n1. Import the five `Treelife Tool - ...` workflows first.\n2. Open each tool node below and select the matching imported workflow.\n3. Publish this workflow.\n4. Copy the **Production MCP URL** from MCP Server Trigger.\n5. Add Bearer Auth before exposing real client data.\n\nThe MCP client should be told the active `workspace_id`.\n\n### Cost model\nThe model never receives the full workspace by default. `Search Workspace` returns a small evidence set plus estimated full-vs-retrieved context tokens.",
+        "height": 410,
+        "width": 540,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -10,
+        -500
+      ],
+      "id": "9efd97c9-ff2c-4b20-901a-6b1e43f0942c",
+      "name": "README - MCP Setup"
+    }
+  ],
+  "connections": {
+    "List Workspace Files": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Workspace": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remember Finding": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Workspace Memory": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe Edit Document": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

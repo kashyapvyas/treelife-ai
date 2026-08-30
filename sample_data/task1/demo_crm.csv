@@ -1,0 +1,13 @@
+deal_id,deal_name,owner_id,Assigned_To,status,folder,tags,amount,company
+D001,Alpha Expansion,,Garima,active,Sales,Urgent,50000,Alpha Pvt Ltd
+D002,Beta Renewal,,Garima S,active,Sales,Normal,25000,Beta Ltd
+D003,Gamma Implementation,,Garima Sharma,active,Negotiation,P1,75000,Gamma Corp
+D004,Delta Old Opportunity,,Garima,active,Dead Leads,Normal,10000,Delta Ltd
+D005,Omega Migration,,Ishan,active,Sales,Priority,80000,Omega Ltd
+D006,Nova Pilot,,Garima S,active,Dead Leads,Urgent,35000,Nova Inc
+D007,Apex Renewal,,Ishan K,active,Sales,Normal,42000,Apex Ltd
+D008,Vertex Upgrade,,Garima,active,Proposal,High,90000,Vertex Ltd
+D009,Zenith Support,,Garima Sharma,active,Sales,Urgent,60000,Zenith Ltd
+D010,Matrix Trial,,Ishan,active,Dead Leads,P1,28000,Matrix Ltd
+D011,Phoenix Contract,,Garima S,active,Negotiation,Normal,47000,Phoenix Ltd
+D012,Orbit Expansion,,Garima,active,Proposal,Priority,68000,Orbit Ltd
